@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PostHog Survey Bug Demo</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        h1 {
+            color: #333;
+        }
+
+        .demo-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        button {
+            padding: 10px 20px;
+            margin: 10px 5px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .primary {
+            background: #1e40af;
+            color: white;
+        }
+
+        .primary:hover {
+            background: #1d4ed8;
+        }
+
+        .secondary {
+            background: #059669;
+            color: white;
+        }
+
+        .secondary:hover {
+            background: #10b981;
+        }
+
+        .danger {
+            background: #dc2626;
+            color: white;
+        }
+
+        .danger:hover {
+            background: #ef4444;
+        }
+
+        .log {
+            background: #f9fafb;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #e5e7eb;
+        }
+
+        .log-entry {
+            padding: 2px 0;
+        }
+
+        .error {
+            color: #dc2626;
+        }
+
+        .success {
+            color: #059669;
+        }
+
+        .info {
+            color: #1e40af;
+        }
+
+        .warning {
+            background: #fef3c7;
+            padding: 15px;
+            border-radius: 4px;
+            border: 1px solid #f59e0b;
+            margin: 20px 0;
+        }
+
+        code {
+            background: #f3f4f6;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+    </style>
+
+    <!-- PostHog JS SDK -->
+    <script>
+        !function(t,e){var o,n,p,r;e.__SV||(window.posthog && window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init Rr Mr fi Or Ar ci Tr Cr capture Mi calculateEventProperties Lr register register_once register_for_session unregister unregister_for_session Hr getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSurveysLoaded onSessionId getSurveys getActiveMatchingSurveys renderSurvey displaySurvey canRenderSurvey canRenderSurveyAsync identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty Ur jr createPersonProfile zr kr Br opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing get_explicit_consent_status is_capturing clear_opt_in_out_capturing Dr debug M Nr getPageViewId captureTraceFeedback captureTraceMetric $r".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+    </script>
+</head>
+<body>
+    <h1>🐛 PostHog Survey Display Bug Demo</h1>
+
+    <div class="warning">
+        <strong>⚠️ Note:</strong> You need to configure PostHog with your API key and create a survey for this demo to work properly.
+        Check the console for detailed logs.
+    </div>
+
+    <div class="demo-section">
+        <h2>Debug Information</h2>
+        <button onclick="checkSurveyDOM()">Check Survey DOM Elements</button>
+        <button onclick="checkPostHogState()">Check PostHog State</button>
+        <button onclick="clearLogs()">Clear Logs</button>
+        <div id="debugLog" class="log"></div>
+    </div>
+
+    <div class="demo-section">
+        <h2>Configuration</h2>
+        <p>Enter your PostHog configuration:</p>
+        <div>
+            <label>API Key: <input type="text" id="apiKey" placeholder="phc_..." style="width: 300px; padding: 5px;"></label>
+        </div>
+        <div style="margin-top: 10px;">
+            <label>API Host: <input type="text" id="apiHost" value="https://app.posthog.com" style="width: 300px; padding: 5px;"></label>
+        </div>
+        <div style="margin-top: 10px;">
+            <label>Survey ID: <input type="text" id="surveyId" placeholder="Enter survey ID" style="width: 300px; padding: 5px;"></label>
+        </div>
+        <button class="primary" onclick="initializePostHog()">Initialize PostHog</button>
+    </div>
+
+    <div class="demo-section">
+        <h2>Bug Demonstration (Without Workaround)</h2>
+        <p>This demonstrates the bug where surveys don't display properly on the second attempt:</p>
+        <ol>
+            <li>Click "Show Survey (Buggy)" to display the survey</li>
+            <li>Close the survey using the X button</li>
+            <li>Click "Show Survey (Buggy)" again - <strong>The survey won't appear!</strong></li>
+        </ol>
+        <button class="danger" onclick="showSurveyBuggy()">Show Survey (Buggy)</button>
+        <div id="buggyLog" class="log"></div>
+    </div>
+
+    <div class="demo-section">
+        <h2>Workaround Solution</h2>
+        <p>This demonstrates the workaround by manually removing the DOM element before displaying:</p>
+        <pre><code>// Remove existing survey DOM element
+document.querySelector(`.PostHogSurvey-${surveyId}`)?.remove();
+
+// Then display the survey
+posthog.displaySurvey(surveyId, options);</code></pre>
+        <button class="secondary" onclick="showSurveyFixed()">Show Survey (With Workaround)</button>
+        <div id="fixedLog" class="log"></div>
+    </div>
+
+    <script>
+        let initialized = false;
+        let surveyShowCount = { buggy: 0, fixed: 0 };
+
+        function log(message, type = 'info', target = 'debugLog') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logElement = document.getElementById(target);
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${timestamp}] ${message}`;
+            logElement.appendChild(entry);
+            logElement.scrollTop = logElement.scrollHeight;
+
+            // Also log to console
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+
+        function clearLogs() {
+            document.getElementById('buggyLog').innerHTML = '';
+            document.getElementById('fixedLog').innerHTML = '';
+            document.getElementById('debugLog').innerHTML = '';
+            log('Logs cleared', 'info');
+        }
+
+        function initializePostHog() {
+            const apiKey = document.getElementById('apiKey').value;
+            const apiHost = document.getElementById('apiHost').value;
+
+            if (!apiKey) {
+                log('Please enter a PostHog API key', 'error');
+                return;
+            }
+
+            try {
+                posthog.init(apiKey, {
+                    api_host: apiHost,
+                    loaded: function(posthog) {
+                        initialized = true;
+                        log('PostHog initialized successfully', 'success');
+
+                        // Listen for survey events
+                        window.addEventListener('PHSurveySent', function(e) {
+                            log('Survey sent event received', 'info');
+                        });
+
+                        window.addEventListener('PHSurveyClosed', function(e) {
+                            log('Survey closed event received', 'info');
+                        });
+
+                        window.addEventListener('PHSurveyShown', function(e) {
+                            log('Survey shown event received', 'success');
+                        });
+
+                        // Get active surveys
+                        posthog.getActiveMatchingSurveys(function(surveys) {
+                            if (surveys.length > 0) {
+                                log(`Found ${surveys.length} active survey(s)`, 'success');
+                                surveys.forEach(survey => {
+                                    log(`Survey: ${survey.name} (ID: ${survey.id})`, 'info');
+                                });
+
+                                // Auto-fill first survey ID if not set
+                                if (!document.getElementById('surveyId').value) {
+                                    document.getElementById('surveyId').value = surveys[0].id;
+                                    log(`Auto-filled survey ID: ${surveys[0].id}`, 'info');
+                                }
+                            } else {
+                                log('No active surveys found. Please create a survey in PostHog first.', 'error');
+                            }
+                        }, true);
+                    }
+                });
+            } catch (error) {
+                log(`Failed to initialize PostHog: ${error.message}`, 'error');
+            }
+        }
+
+        function showSurveyBuggy() {
+            if (!initialized) {
+                log('Please initialize PostHog first', 'error', 'buggyLog');
+                return;
+            }
+
+            const surveyId = document.getElementById('surveyId').value;
+            if (!surveyId) {
+                log('Please enter a survey ID', 'error', 'buggyLog');
+                return;
+            }
+
+            surveyShowCount.buggy++;
+            log(`Attempting to show survey (attempt #${surveyShowCount.buggy})...`, 'info', 'buggyLog');
+
+            try {
+                // This is the buggy version - no DOM cleanup
+                posthog.displaySurvey(surveyId, {
+                    displayType: 'popover',
+                    ignoreConditions: true,
+                    ignoreDelay: true
+                });
+
+                log('Called displaySurvey() without workaround', 'info', 'buggyLog');
+            } catch (error) {
+                log(`Error displaying survey: ${error.message}`, 'error', 'buggyLog');
+            }
+        }
+
+        function showSurveyFixed() {
+            if (!initialized) {
+                log('Please initialize PostHog first', 'error', 'fixedLog');
+                return;
+            }
+
+            const surveyId = document.getElementById('surveyId').value;
+            if (!surveyId) {
+                log('Please enter a survey ID', 'error', 'fixedLog');
+                return;
+            }
+
+            surveyShowCount.fixed++;
+            log(`Attempting to show survey with workaround (attempt #${surveyShowCount.fixed})...`, 'info', 'fixedLog');
+
+            try {
+                // WORKAROUND: Remove existing survey DOM element
+                const existingElement = document.querySelector(`.PostHogSurvey-${surveyId}`);
+                if (existingElement) {
+                    existingElement.remove();
+                    log('Removed existing survey DOM element', 'success', 'fixedLog');
+                }
+
+                // Now display the survey
+                posthog.displaySurvey(surveyId, {
+                    displayType: 'popover',
+                    ignoreConditions: true,
+                    ignoreDelay: true
+                });
+
+                log('Called displaySurvey() WITH workaround', 'success', 'fixedLog');
+            } catch (error) {
+                log(`Error displaying survey: ${error.message}`, 'error', 'fixedLog');
+            }
+        }
+
+        function checkSurveyDOM() {
+            const surveyElements = document.querySelectorAll('[class*="PostHogSurvey"]');
+            log(`Found ${surveyElements.length} survey DOM element(s)`, 'info');
+
+            surveyElements.forEach((el, index) => {
+                log(`  Element ${index + 1}: class="${el.className}", visible=${el.offsetParent !== null}`, 'info');
+            });
+
+            // Check for survey containers
+            const containers = document.querySelectorAll('[id*="posthog-survey"], [class*="posthog-survey"]');
+            if (containers.length > 0) {
+                log(`Found ${containers.length} survey container(s)`, 'info');
+            }
+        }
+
+        function checkPostHogState() {
+            if (!window.posthog) {
+                log('PostHog not initialized', 'error');
+                return;
+            }
+
+            log('Checking PostHog state...', 'info');
+
+            // Check if PostHog is initialized
+            if (initialized) {
+                log('PostHog is initialized', 'success');
+            }
+
+            // Get active surveys
+            posthog.getActiveMatchingSurveys(function(surveys) {
+                log(`Active surveys: ${surveys.length}`, 'info');
+                surveys.forEach(survey => {
+                    log(`  - ${survey.name} (ID: ${survey.id}, type: ${survey.type})`, 'info');
+                });
+            }, true);
+        }
+    </script>
+</body>
+</html>
